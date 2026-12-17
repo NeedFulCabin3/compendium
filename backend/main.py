@@ -12,7 +12,7 @@ from fastapi import Depends, FastAPI, File, Form, HTTPException, UploadFile, sta
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from passlib.hash import bcrypt
+import bcrypt
 from pydantic import BaseModel
 
 from csv_writer import SUBMISSIONS_DIR, append_submission
@@ -82,7 +82,9 @@ def health_check():
 def admin_login(body: LoginRequest):
     if body.username != ADMIN_USERNAME or not ADMIN_PASSWORD_HASH:
         raise HTTPException(status_code=401, detail="Invalid credentials")
-    if not bcrypt.verify(body.password, ADMIN_PASSWORD_HASH):
+    pw_bytes = body.password.encode("utf-8")
+    hash_bytes = ADMIN_PASSWORD_HASH.encode("utf-8")
+    if len(pw_bytes) > 72 or not bcrypt.checkpw(pw_bytes, hash_bytes):
         raise HTTPException(status_code=401, detail="Invalid credentials")
 
     exp = datetime.now(timezone.utc) + timedelta(hours=4)
